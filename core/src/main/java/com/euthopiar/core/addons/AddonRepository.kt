@@ -60,18 +60,7 @@ class AddonRepository private constructor(private val context: Context) {
                     manifestUrl = DEFAULT_OPENSUBTITLES_MANIFEST_URL,
                     userSetName = "OpenSubtitles v3",
                     enabled = true
-                ),
-                ManagedAddon(
-                    manifestUrl = DEFAULT_ADULT_MANIFEST_URL,
-                    userSetName = "Adult Stremio Addon (18+)",
-                    enabled = true
                 )
-            )
-        } else if (saved.none { it.manifestUrl == DEFAULT_ADULT_MANIFEST_URL }) {
-            saved + ManagedAddon(
-                manifestUrl = DEFAULT_ADULT_MANIFEST_URL,
-                userSetName = "Adult Stremio Addon (18+)",
-                enabled = true
             )
         } else saved
 
@@ -240,7 +229,6 @@ class AddonRepository private constructor(private val context: Context) {
     companion object {
         const val DEFAULT_CATALOG_MANIFEST_URL = "https://catalog.nuvio.tv/manifest.json"
         const val DEFAULT_OPENSUBTITLES_MANIFEST_URL = "https://opensubtitles-v3.strem.io/manifest.json"
-        const val DEFAULT_ADULT_MANIFEST_URL = "https://asa.00696900.xyz/manifest.json"
 
         fun normalizeAddonUrl(url: String): String {
             var clean = url.trim()
