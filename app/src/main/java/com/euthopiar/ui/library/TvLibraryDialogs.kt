@@ -633,6 +633,7 @@ internal fun TvLibraryItemActionsDialog(
     val firstActionFocus = remember { FocusRequester() }
     val removeLabel = when {
         activeTab == TvLibraryTab.HISTORY -> "Remove from History"
+        activeTab == TvLibraryTab.SAVED -> "Delete from Saved"
         savedFilter == LibraryFilter.FAVORITES -> "Remove from Favorites"
         savedFilter == LibraryFilter.WATCHLIST || savedFilter == LibraryFilter.TO_BE_WATCHED -> "Remove from Watchlist"
         else -> "Remove from Library"
