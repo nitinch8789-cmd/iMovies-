@@ -648,6 +648,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                     for (item in itemsToRemove) {
                         preferencesRepository.setFavorite(item.mediaId, false)
                     }
+                    // In the Saved section, deleting a favorite must also remove
+                    // its saved/watchlist entry instead of only un-favoriting it.
+                    repository.removeFromWatchlistBatch(mediaIds)
                 }
                 LibraryFilter.WATCHING -> {
                     for (item in itemsToRemove) {
