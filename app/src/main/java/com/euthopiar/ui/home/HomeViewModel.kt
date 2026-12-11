@@ -47,7 +47,8 @@ enum class HomeFilterTab(val label: String) {
     MOVIES("Movies"),
     TV_SHOWS("TV Shows"),
     ANIME("Anime"),
-    TRENDING("Trending")
+    TRENDING("Trending"),
+    ADULT("Adult 18+")
 }
 
 sealed interface HomeUiState {
@@ -317,6 +318,7 @@ class HomeViewModel(
     private fun filterRowsForTab(tab: HomeFilterTab, rows: List<CatalogRow>): List<CatalogRow> {
         return when (tab) {
             HomeFilterTab.ALL -> rows
+            HomeFilterTab.ADULT -> emptyList() // Adult catalogs are supplied only by the dedicated adult addon.
             HomeFilterTab.TRENDING -> {
                 val trendingRows = rows.filter { row ->
                     val t = row.title.lowercase()
@@ -711,5 +713,6 @@ internal fun computeHomeTabs(rows: List<CatalogRow>): List<HomeFilterTab> {
     if (hasTv) tabs.add(HomeFilterTab.TV_SHOWS)
     tabs.add(HomeFilterTab.ANIME)
     if (hasTrending) tabs.add(HomeFilterTab.TRENDING)
+    tabs.add(HomeFilterTab.ADULT)
     return tabs
 }
