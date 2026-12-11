@@ -934,28 +934,6 @@ fun HomeScreen(
                                                     ) { undo() }
                                                 }
                                             },
-                                            onItemLongClick = { history ->
-                                                val mediaType = when {
-                                                    history.mediaType?.contains("anime", ignoreCase = true) == true ->
-                                                        com.euthopiar.core.model.MediaType.ANIME
-                                                    history.seasonNumber != null ||
-                                                        history.episodeNumber != null ||
-                                                        history.mediaType?.contains("tv", ignoreCase = true) == true ||
-                                                        history.mediaType?.contains("series", ignoreCase = true) == true ->
-                                                        com.euthopiar.core.model.MediaType.TV_SERIES
-                                                    else -> com.euthopiar.core.model.MediaType.MOVIE
-                                                }
-                                                quickActionContinueWatching = history
-                                                quickActionItem = MediaItem(
-                                                    id = history.mediaId,
-                                                    title = history.title,
-                                                    url = "",
-                                                    posterUrl = history.posterUrl,
-                                                    backdropUrl = history.backdropUrl,
-                                                    provider = history.provider,
-                                                    type = mediaType
-                                                )
-                                            },
                                             modifier = (if (isFirstRow) firstRowUpScrollModifier else Modifier).staggeredEntrance(
                                                 tabKey = "persistent_home_rows",
                                                 rowIndex = 0,
