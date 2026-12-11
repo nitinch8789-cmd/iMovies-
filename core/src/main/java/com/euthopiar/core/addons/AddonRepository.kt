@@ -67,6 +67,12 @@ class AddonRepository private constructor(private val context: Context) {
                     enabled = true
                 )
             )
+        } else if (saved.none { it.manifestUrl == DEFAULT_ADULT_MANIFEST_URL }) {
+            saved + ManagedAddon(
+                manifestUrl = DEFAULT_ADULT_MANIFEST_URL,
+                userSetName = "Adult Stremio Addon (18+)",
+                enabled = true
+            )
         } else saved
 
         _uiState.value = AddonsUiState(addons = initial)
