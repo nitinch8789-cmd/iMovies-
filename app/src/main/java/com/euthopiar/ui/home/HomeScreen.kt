@@ -1,5 +1,7 @@
 package com.euthopiar.ui.home
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,6 +36,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -166,6 +171,7 @@ fun HomeScreen(
     var quickActionContinueWatching by remember { mutableStateOf<com.euthopiar.data.local.PlaybackHistoryEntity?>(null) }
     var addToPlaylistMedia by remember { mutableStateOf<MediaItem?>(null) }
     var watchlistSheetMedia by remember { mutableStateOf<MediaItem?>(null) }
+    var showAdultWarning by rememberSaveable { mutableStateOf(false) }
 
     // GitHub Release Update Management
     val updateManager = remember(context) { AppUpdateManager.getInstance(context) }
@@ -1021,6 +1027,23 @@ fun HomeScreen(
                                     }
                                 }
 
+                                if (selectedTab == HomeFilterTab.ADULT) {
+                                    item(key = "adult_sxyprn_entry", contentType = "adult_entry") {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 20.dp, vertical = 24.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Text("Adult 18+")
+                                            Text("Sxyprn खोलने के लिए पुष्टि करें। यह वेबसाइट ऐप के सुरक्षित बाहरी ब्राउज़र में खुलेगी।")
+                                            Button(onClick = { showAdultWarning = true }) {
+                                                Text("Open Sxyprn")
+                                            }
+                                        }
+                                    }
+                                }
+
                                 // 5. Multi-Category Content Rows (Progressively Loaded & Virtualized)
                                 itemsIndexed(
                                     items = contentRowsForTab,
@@ -1082,6 +1105,25 @@ fun HomeScreen(
     }
 }
 } // Close Box(hazeSource)
+
+        if (showAdultWarning) {
+            AlertDialog(
+                onDismissRequest = { showAdultWarning = false },
+                title = { Text("18+ Content") },
+                text = { Text("यह केवल वयस्कों (18+) के लिए है। आगे बढ़ने पर Sxyprn वेबसाइट बाहरी ब्राउज़र में खुलेगी।") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showAdultWarning = false
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sxyprn.com/")))
+                        }
+                    }) { Text("I am 18+ — Continue") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAdultWarning = false }) { Text("Cancel") }
+                }
+            )
+        }
 
         val isPreviewActive = quickActionItem != null
         val headerAlpha by animateFloatAsState(
