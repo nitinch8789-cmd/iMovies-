@@ -411,8 +411,9 @@ class HomeViewModel(
         _pendingClearContinueWatching.value = true
         val job = viewModelScope.launch {
             delay(5000L)
-            val currentProvider = repository.activePlugin.value.name
-            libraryRepository.clearContinueWatching(currentProvider)
+            // Home Continue Watching combines playback from every provider,
+            // so clearing only the active plugin leaves items from other providers visible.
+            libraryRepository.clearContinueWatching(null)
             _pendingClearContinueWatching.value = false
         }
         onUndoAvailable {
