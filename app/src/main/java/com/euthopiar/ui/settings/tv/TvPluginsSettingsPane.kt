@@ -420,9 +420,18 @@ private fun TvAddonsListSection(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val resources = addon.manifest?.resources.orEmpty().map { it.name.lowercase() }.distinct()
+                    val streamCapable = "stream" in resources
+                    val resourceSummary = when {
+                        addon.isRefreshing -> "Checking manifest..."
+                        addon.errorMessage != null -> "Error: ${addon.errorMessage}"
+                        addon.manifest == null -> "Manifest not loaded · tap refresh"
+                        streamCapable -> "Video streams supported · ${resources.joinToString()}"
+                        else -> "No video streams · ${resources.joinToString().ifBlank { "no resources" }}"
+                    }
                     TvSettingsToggleRow(
-                        title = "${addon.displayTitle} · v${addon.manifest?.version ?: "1.0"}",
-                        subtitle = addon.manifest?.description?.ifBlank { addon.manifestUrl } ?: addon.manifestUrl,
+                        title = "${addon.displayTitle} · v${addon.manifest?.version ?: "?"}",
+                        subtitle = resourceSummary,
                         checked = addon.enabled,
                         showDivider = false,
                         onCheckedChange = { onToggle(addon.manifestUrl, it) },
