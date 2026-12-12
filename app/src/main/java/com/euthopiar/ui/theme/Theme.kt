@@ -133,6 +133,37 @@ fun EuthopiarTheme(
     // This is a rendering mode flag consumed by existing UI components, not a hardware claim.
     val isLowEndDevice = true
 
+    val reduceMotion = userReduceMotion || systemReduceMotion
+
+    val preferenceAmoled by remember(context) {
+        try {
+            PreferencesRepository.getInstance(context.applicationContext).amoledMode
+        } catch (_: Exception) {
+            flowOf(true)
+        }
+    }.collectAsState(initial = true)
+
+    val isAmoled = amoled ?: preferenceAmoled
+    val colorScheme = if (isAmoled) DarkColorScheme.toAmoled() else DarkColorScheme
+
+    val surfaces = remember(isAmoled) {
+        if (isAmoled) {
+            AppSurfaces(
+                scrim = androidx.compose.ui.graphics.Color(0xCC000000),
+                glassTint = androidx.compose.ui.graphics.Color(0xFA000000),
+                outline = androidx.compose.ui.graphics.Color(0x33FFFFFF),
+                isAmoled = true
+            )
+        } else {
+            AppSurfaces(
+                scrim = OverlayScrim,
+                glassTint = GlassSurfaceNavbar,
+                outline = Outline,
+                isAmoled = false
+            )
+        }
+    }
+
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
