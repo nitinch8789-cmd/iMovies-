@@ -597,15 +597,16 @@ class HomeViewModel(
                 // 6. Emit Success IMMEDIATELY so the home feed appears instantaneously
                 updateSuccessState()
 
-                // 7. Pre-warm TMDB metadata/ClearLogos and visible widescreen artwork in background
-                val visibleRowsToWarm = rawCatalogRows.take(3)
+                // 7. Keep startup responsive: warm only the first visible cards in the background.
+                // Lazy lists and Coil will load the remaining artwork on demand as the user scrolls.
+                val visibleRowsToWarm = rawCatalogRows.take(2)
                 viewModelScope.launch(Dispatchers.IO) {
-                    // Yield briefly so initial Home layout, focus, and first frames settle smoothly
-                    delay(450L)
+                    // Let the first Home frame and remote focus settle before background work.
+                    delay(700L)
                     val app = getApplication<Application>()
                     val imageLoader = app.imageLoader
 
-                    val itemsToWarm = (heroItems + visibleRowsToWarm.flatMap { it.items.take(8) })
+                    val itemsToWarm = (heroItems.take(4) + visibleRowsToWarm.flatMap { it.items.take(4) })
                         .distinctBy { "${it.type.name}:${it.id}" }
 
                     val warmedEnrichments = itemsToWarm.map { item ->
