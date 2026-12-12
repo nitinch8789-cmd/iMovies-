@@ -156,28 +156,14 @@ fun Modifier.profileGlassSurface(
     isActive: Boolean = false,
     customFill: Color = ProfileGlassTokens.GlassFill,
     fallbackFill: Color = ProfileGlassTokens.GlassFallbackFill
-): Modifier = composed {
-    val isLowEndDevice = LocalLowEndDevice.current
-    val canBlur = !isLowEndDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hazeState != null && !isAmoled
-    val borderColor = if (isActive) ProfileGlassTokens.HairlineBorderActive else ProfileGlassTokens.HairlineBorder
-
-    this
-        .clip(shape)
-        .then(
-            if (canBlur) {
-                Modifier.hazeEffect(state = hazeState!!) {
-                    blurRadius = 18.dp
-                    inputScale = HazeInputScale.Fixed(0.35f)
-                    tints = listOf(HazeTint(customFill))
-                    noiseFactor = GlassDefaults.NoiseFactor
-                    fallbackTint = HazeTint(fallbackFill)
-                }
-            } else {
-                Modifier.background(fallbackFill, shape)
-            }
-        )
-        .border(width = ProfileGlassTokens.HairlineWidthDp, color = borderColor, shape = shape)
-}
+): Modifier = this
+    .clip(shape)
+    .background(if (isAmoled) Color.Black else Color(0xFF19191F), shape)
+    .border(
+        width = ProfileGlassTokens.HairlineWidthDp,
+        color = if (isActive) ProfileGlassTokens.HairlineBorderActive else ProfileGlassTokens.HairlineBorder,
+        shape = shape
+    )
 
 /**
  * Hairline divider 0.5 px white at 14% opacity.
