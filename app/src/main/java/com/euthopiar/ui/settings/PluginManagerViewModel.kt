@@ -248,24 +248,9 @@ class PluginManagerViewModel(
                 val installed = pluginService.getInstalledPlugins().distinctBy { it.id }
                 _installedPlugins.value = installed.filterNot { it.isAdultPlugin }
 
-                // Ensure the official, maintained Euthopiar provider repository is present.
-                // Without a JS scraper repository, the Sources screen has no stream providers,
-                // even when Stremio metadata addons are installed.
-                val officialRepoUrl = PluginRepositoryService.OFFICIAL_REPO_URL
-                val configuredBefore = preferencesRepository.repositoryUrls.first()
-                if (configuredBefore.none { com.euthopiar.core.js.isOfficialEuthopiarRepo(it) }) {
-                    preferencesRepository.addRepositoryUrl(officialRepoUrl)
-                }
+                // Fetch community plugins only from repositories explicitly configured by the user.
                 val urls = preferencesRepository.repositoryUrls.first()
-                val activeUrls = (listOf(officialRepoUrl) + urls.filter { it.isNotBlank() }).distinct()
-
-                // Install provider scripts from the official repo if it is not installed yet.
-                val officialInstalled = pluginService.getInstalledPlugins().any {
-                    com.euthopiar.core.js.isOfficialEuthopiarRepo(it.siteUrl)
-                }
-                if (!officialInstalled) {
-                    pluginService.installAllFromRepo(officialRepoUrl)
-                }
+                val activeUrls = urls.filter { it.isNotBlank() }
 
                 val repoResults = coroutineScope {
                     activeUrls.map { url ->
