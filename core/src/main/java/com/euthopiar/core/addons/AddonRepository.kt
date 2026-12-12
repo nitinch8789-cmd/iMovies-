@@ -196,42 +196,50 @@ class AddonRepository private constructor(private val context: Context) {
     }
 
     private suspend fun refreshAddonInternal(manifestUrl: String) {
+        val normalizedUrl = normalizeAddonUrl(manifestUrl)
+        mutex.withLock {
+            _uiState.update { state ->
+                state.copy(addons = state.addons.map {
+                    if (normalizeAddonUrl(it.manifestUrl) == normalizedUrl) {
+                        it.copy(isRefreshing = true, errorMessage = null)
+                    } else it
+                })
+            }
+        }
         runCatching {
             val response = httpRequestRaw(
                 method = "GET",
-                url = manifestUrl,
-                headers = emptyMap(),
+                url = normalizedUrl,
+                headers = mapOf("Accept" to "application/json"),
                 body = "",
                 followRedirects = true,
-                timeoutMs = 5000L
+                timeoutMs = 15000L
             )
-            if (response.status in 200..299 && response.body.isNotBlank()) {
-                val manifest = AddonManifestParser.parse(manifestUrl, response.body)
-                mutex.withLock {
-                    _uiState.update { state ->
-                        state.copy(
-                            addons = state.addons.map {
-                                if (it.manifestUrl == manifestUrl) {
-                                    it.copy(manifest = manifest, isRefreshing = false, errorMessage = null)
-                                } else it
-                            }
-                        )
-                    }
-                    persist()
+            check(response.status in 200..299) { "Manifest request failed: HTTP ${response.status}" }
+            check(response.body.isNotBlank()) { "Addon returned an empty manifest" }
+            val manifest = AddonManifestParser.parse(normalizedUrl, response.body)
+            check(manifest.resources.isNotEmpty()) { "Manifest declares no supported resources" }
+            mutex.withLock {
+                _uiState.update { state ->
+                    state.copy(addons = state.addons.map {
+                        if (normalizeAddonUrl(it.manifestUrl) == normalizedUrl) {
+                            it.copy(manifest = manifest, isRefreshing = false, errorMessage = null)
+                        } else it
+                    })
                 }
+                persist()
             }
         }.onFailure { err ->
             if (err is kotlinx.coroutines.CancellationException) throw err
             mutex.withLock {
                 _uiState.update { state ->
-                    state.copy(
-                        addons = state.addons.map {
-                            if (it.manifestUrl == manifestUrl) {
-                                it.copy(isRefreshing = false, errorMessage = err.message)
-                            } else it
-                        }
-                    )
+                    state.copy(addons = state.addons.map {
+                        if (normalizeAddonUrl(it.manifestUrl) == normalizedUrl) {
+                            it.copy(isRefreshing = false, errorMessage = err.message ?: "Manifest refresh failed")
+                        } else it
+                    })
                 }
+                persist()
             }
         }
     }
