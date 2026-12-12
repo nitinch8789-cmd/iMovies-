@@ -1155,45 +1155,14 @@ fun Modifier.mediaDetailsGlassSurface(
     hazeState: HazeState? = null,
     isOverArtwork: Boolean = false,
     alphaFill: Float = 0.07f
-): Modifier = composed {
-    val isLowEndDevice = LocalLowEndDevice.current
-    val hairlineGradient = Brush.verticalGradient(
-        0.0f to Color.White.copy(alpha = 0.32f),
-        0.33f to Color.White.copy(alpha = 0.10f),
-        0.66f to Color.White.copy(alpha = 0.06f),
-        1.0f to Color.White.copy(alpha = 0.16f)
+): Modifier = this
+    .clip(shape)
+    .background(
+        if (isOverArtwork) Color(0xFF17191F).copy(alpha = 0.94f)
+        else Color(0xFF19191F),
+        shape
     )
-    val standardHairline = Color.White.copy(alpha = 0.16f)
-
-    this
-        .clip(shape)
-        .then(
-            if (!isLowEndDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isOverArtwork && hazeState != null) {
-                Modifier.hazeEffect(state = hazeState) {
-                    blurRadius = 18.dp
-                    inputScale = HazeInputScale.Fixed(0.35f)
-                    tints = listOf(
-                        HazeTint(Color(0xFF0B0D13).copy(alpha = 0.36f)),
-                        HazeTint(Color.White.copy(alpha = 0.06f))
-                    )
-                    fallbackTint = HazeTint(Color(0xFF0F101A).copy(alpha = 0.70f))
-                }
-            } else {
-                Modifier.background(
-                    if (isOverArtwork) Color(0xFF0B0D13).copy(alpha = 0.50f)
-                    else Color.White.copy(alpha = alphaFill),
-                    shape
-                )
-            }
-        )
-        .then(
-            if (isOverArtwork) {
-                Modifier.border(1.dp, hairlineGradient, shape)
-            } else {
-                Modifier.border(HairlineWidth, standardHairline, shape)
-            }
-        )
-}
+    .border(1.dp, Color.White.copy(alpha = 0.08f), shape)
 
 /**
  * Monochromatic Glass Chip (Fix 4):
