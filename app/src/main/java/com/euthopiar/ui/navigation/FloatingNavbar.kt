@@ -608,81 +608,10 @@ private fun Modifier.frostedGlassSurface(
     isAmoled: Boolean = false,
     useTvRailTint: Boolean = false,
     moodColor: Color = Color.Unspecified
-): Modifier = composed {
-    if (useTvRailTint) {
-        return@composed this.heroMoodGlassSurface(
-            shape = shape,
-            moodColor = moodColor,
-            isAmoled = isAmoled,
-            hazeState = hazeState,
-            blurRadius = 28.dp,
-            borderWidth = HairlineWidth,
-            topLightAlpha = 0.11f,
-            catchlightAlpha = 0.45f
-        )
-    }
-
-    val isLowEndDevice = LocalLowEndDevice.current
-    val tintsList = listOf(HazeTint(GlassDefaults.TintColor))
-    val fallbackColor = GlassDefaults.NavbarFallbackColor
-    val effectiveBlurRadius = GlassDefaults.BlurRadius
-    val usesHaze = !isLowEndDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hazeState != null
-
-    this
-        .clip(shape)
-        .then(
-            if (usesHaze) {
-                Modifier.hazeEffect(state = hazeState!!) {
-                    blurRadius = effectiveBlurRadius
-                    inputScale = if (effectiveBlurRadius >= 7.dp) HazeInputScale.Fixed(0.35f) else HazeInputScale.None
-                    tints = tintsList
-                    noiseFactor = GlassDefaults.NoiseFactor
-                    fallbackTint = HazeTint(fallbackColor)
-                }
-            } else {
-                Modifier.background(fallbackColor, shape)
-            }
-        )
-        .drawWithCache {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            val path = Path().apply { addOutline(outline) }
-            val topLightBrush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.08f),
-                    Color.White.copy(alpha = 0.02f),
-                    Color.Transparent
-                ),
-                startY = 0f,
-                endY = size.height * 0.48f
-            )
-            val innerBevelBrush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.16f),
-                    Color.White.copy(alpha = 0.04f)
-                ),
-                startY = 0f,
-                endY = size.height
-            )
-            val hair = 1.dp.toPx()
-
-            onDrawWithContent {
-                clipPath(path) {
-                    drawRect(brush = topLightBrush)
-                    drawPath(
-                        path = path,
-                        brush = innerBevelBrush,
-                        style = Stroke(width = hair)
-                    )
-                }
-                drawContent()
-            }
-        }
-        .border(
-            width = 1.dp,
-            brush = GlassDefaults.BorderBrush,
-            shape = shape
-        )
-}
+): Modifier = this
+    .clip(shape)
+    .background(if (isAmoled) Color(0xFF101014) else Color(0xFF19191F), shape)
+    .border(1.dp, Color.White.copy(alpha = 0.08f), shape)
 
 /**
  * GPU-clipped frosted glass backdrop fill for the TV floating rail.
