@@ -287,10 +287,7 @@ fun TvModalGlassContainer(
             usePlatformDefaultWidth = false
         )
     ) {
-        val useWindowBlur = !disableWindowBlur &&
-            !isLowEndDevice &&
-            hazeState == null &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val useWindowBlur = false // Material performance profile: keep dialog windows blur-free.
         val dialogView = LocalView.current
         SideEffect {
             val window = (dialogView.parent as? DialogWindowProvider)?.window
