@@ -41,7 +41,14 @@ import com.euthopiar.ui.theme.AppFontFamily
 import com.euthopiar.ui.theme.HairlineWidth
 import kotlinx.coroutines.launch
 
-private val TV_PRIMARY_REGIONS = listOf(ContentRegionPreset.GLOBAL)
+private val TV_PRIMARY_REGIONS = listOf(
+    ContentRegionPreset.GLOBAL,
+    ContentRegionPreset.INDIA_ALL,
+    ContentRegionPreset.UNITED_STATES,
+    ContentRegionPreset.UNITED_KINGDOM,
+    ContentRegionPreset.SOUTH_KOREA,
+    ContentRegionPreset.JAPAN
+)
 
 private val TV_INDIA_SUBREGIONS = listOf(
     ContentRegionPreset.INDIA_ALL,
@@ -203,6 +210,15 @@ private fun TvAppearanceDisplayAndRegionSection(
     )
 
     TvSettingsSectionHeader("Catalog & Region")
+    if (regionPreset.isIndianRegion) {
+        TvSettingsActionRow(
+            title = "India language focus",
+            subtitle = "Prioritize regional Indian languages",
+            valueText = regionPreset.cleanName,
+            showDivider = false,
+            onClick = onOpenIndia
+        )
+    }
     TvSettingsActionRow(
         title = "Catalog region",
         subtitle = "Regional trending rails and Top 10",
