@@ -601,24 +601,26 @@ class HomeViewModel(
                 // Lazy lists and Coil will load the remaining artwork on demand as the user scrolls.
                 val visibleRowsToWarm = rawCatalogRows.take(2)
                 viewModelScope.launch(Dispatchers.IO) {
-                    // Let the first Home frame and remote focus settle before background work.
-                    delay(700L)
+                    // Keep startup work bounded: warm only the first visible hero and a few first-row cards.
+                    // All other artwork is loaded lazily by Coil as the user navigates.
+                    delay(900L)
                     val app = getApplication<Application>()
                     val imageLoader = app.imageLoader
-
-                    val itemsToWarm = (heroItems.take(4) + visibleRowsToWarm.flatMap { it.items.take(4) })
+                    val initialHeroItems = heroItems.take(2)
+                    val initialCardItems = visibleRowsToWarm.flatMap { it.items.take(3) }
+                    val itemsToWarm = (initialHeroItems + initialCardItems)
                         .distinctBy { "${it.type.name}:${it.id}" }
 
-                    val warmedEnrichments = itemsToWarm.map { item ->
-                        async {
-                            runCatching { prewarmTvCardEnrichment(item) }.getOrNull()
-                        }
-                    }.awaitAll().filterNotNull()
+                    // Enrichment is deliberately bounded to avoid a burst of parallel metadata requests at launch.
+                    val warmedEnrichments = itemsToWarm.mapNotNull { item ->
+                        runCatching { prewarmTvCardEnrichment(item) }.getOrNull()
+                    }
 
                     val trimTransformation = TrimTransparentTransformation.Default
-                    val logoUrls = (heroItems.mapNotNull { it.logoUrl } + warmedEnrichments.mapNotNull { it.logoUrl })
+                    val logoUrls = (initialHeroItems.mapNotNull { it.logoUrl } + warmedEnrichments.mapNotNull { it.logoUrl })
                         .filter { it.isNotBlank() }
                         .distinct()
+                        .take(4)
                     for (logoUrl in logoUrls) {
                         try {
                             imageLoader.enqueue(
@@ -633,13 +635,18 @@ class HomeViewModel(
                         } catch (_: Exception) {}
                     }
 
-                    val heroBackdropUrls = heroItems.mapNotNull { (it.backdropUrl ?: it.posterUrl)?.takeIf(String::isNotBlank) }.distinct()
-                    val railArtworkUrls = visibleRowsToWarm.flatMap { row ->
-                        row.items.take(8).mapNotNull { (it.backdropUrl ?: it.posterUrl)?.takeIf(String::isNotBlank) }
-                    }
-                    val enrichedBackdropUrls = warmedEnrichments.mapNotNull { it.backdropUrl?.takeIf(String::isNotBlank) }
+                    val heroBackdropUrls = initialHeroItems
+                        .mapNotNull { (it.backdropUrl ?: it.posterUrl)?.takeIf(String::isNotBlank) }
+                        .distinct()
+                    val railArtworkUrls = initialCardItems
+                        .mapNotNull { (it.backdropUrl ?: it.posterUrl)?.takeIf(String::isNotBlank) }
+                        .distinct()
+                    val enrichedBackdropUrls = warmedEnrichments
+                        .mapNotNull { it.backdropUrl?.takeIf(String::isNotBlank) }
+                        .distinct()
+                        .take(3)
 
-                    for (url in heroBackdropUrls) {
+                    for (url in (heroBackdropUrls + enrichedBackdropUrls).distinct()) {
                         try {
                             imageLoader.enqueue(
                                 ImageRequest.Builder(app)
@@ -651,7 +658,7 @@ class HomeViewModel(
                         } catch (_: Exception) {}
                     }
 
-                    for (url in (railArtworkUrls + enrichedBackdropUrls).distinct()) {
+                    for (url in railArtworkUrls) {
                         try {
                             imageLoader.enqueue(
                                 ImageRequest.Builder(app)
