@@ -129,14 +129,9 @@ fun EuthopiarTheme(
         }
     }
 
-    val isLowEndDevice = remember(context) {
-        try {
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                (context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true)
-        } catch (_: Exception) {
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-        }
-    }
+    // Material performance profile: avoid GPU-heavy glass/blur paths across the app.
+    // Keep the existing LocalLowEndDevice contract so dialogs and shared surfaces use solid fallbacks.
+    val isLowEndDevice = true
 
     val reduceMotion = userReduceMotion || systemReduceMotion
 
