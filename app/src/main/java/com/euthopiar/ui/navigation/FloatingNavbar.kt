@@ -493,110 +493,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlassLens(
     cellBottom: Float,
     style: NavbarStyle = NavbarStyle.FLOATING
 ) {
-    val insetX = 4.dp.toPx()
-    val insetY = 4.dp.toPx()
-    val hair = 1.dp.toPx()
-    val w = (cellRight - cellLeft) - insetX * 2
-    if (w <= 0f) return
-    val top = cellTop + insetY
-    val h = (cellBottom - cellTop) - insetY * 2
-    val left = cellLeft + insetX
-
-    // Emil Kowalski concentric corner geometry: R_inner = R_outer - inset
-    // Outer container radius is 24dp for FLOATING (inset 4dp -> inner 20dp), 16dp for DOCKED (inset 4dp -> inner 12dp)
-    val outerRadiusDp = when (style) {
-        NavbarStyle.FLOATING -> 24.dp
-        NavbarStyle.DOCKED -> 16.dp
-    }
-    val innerRadiusPx = (outerRadiusDp - 4.dp).coerceAtLeast(0.dp).toPx()
-    val radius = CornerRadius(innerRadiusPx, innerRadiusPx)
-    val tl = Offset(left, top)
-    val sz = Size(w, h)
-
-    // 0. Soft crystal optical aura around active mobile lens
-    val haloExpand = 5.dp.toPx()
+    val inset = 4.dp.toPx()
+    val w = cellRight - cellLeft - inset * 2f
+    val h = cellBottom - cellTop - inset * 2f
+    if (w <= 0f || h <= 0f) return
+    val radius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
     drawRoundRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.20f),
-                Color.White.copy(alpha = 0.06f),
-                Color.Transparent
-            ),
-            center = Offset(left + w / 2f, top + h / 2f),
-            radius = (maxOf(w, h) * 0.68f).coerceAtLeast(1f)
-        ),
-        topLeft = Offset(left - haloExpand, top - haloExpand),
-        size = Size(w + haloExpand * 2f, h + haloExpand * 2f),
-        cornerRadius = CornerRadius(innerRadiusPx + haloExpand, innerRadiusPx + haloExpand)
-    )
-
-    // 1. Apple TV Liquid Glass Lens capsule fill with subtle vertical gradient
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.95f),
-                Color.White.copy(alpha = 0.89f)
-            ),
-            startY = top,
-            endY = top + h
-        ),
-        topLeft = tl,
-        size = sz,
+        color = Color(0xFF30323A),
+        topLeft = Offset(cellLeft + inset, cellTop + inset),
+        size = Size(w, h),
         cornerRadius = radius
     )
-
-    // 2. Crystal specular rim highlight
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.White,
-                Color.White.copy(alpha = 0.50f)
-            ),
-            startY = top,
-            endY = top + h
-        ),
-        topLeft = tl,
-        size = sz,
-        cornerRadius = radius,
-        style = Stroke(hair)
-    )
-
-    // 3. Subtle bottom drop shadow for 3D depth
-    drawRoundRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color.Black.copy(alpha = 0.08f),
-                Color.Transparent
-            ),
-            center = Offset(left + w / 2f, top + h),
-            radius = w * 0.55f
-        ),
-        topLeft = tl,
-        size = sz,
-        cornerRadius = radius
-    )
-
-    // 4. Specular streak near top curved edge
-    val y = top + 2.dp.toPx()
-    val xs = left + 12.dp.toPx()
-    val xe = left + w - 12.dp.toPx()
-    if (xe > xs) {
-        drawLine(
-            brush = Brush.horizontalGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    Color.White.copy(alpha = 0.60f),
-                    Color.Transparent
-                ),
-                startX = xs,
-                endX = xe
-            ),
-            start = Offset(xs, y),
-            end = Offset(xe, y),
-            strokeWidth = hair,
-            cap = StrokeCap.Round
-        )
-    }
 }
 
 /**
@@ -620,41 +527,10 @@ private fun Modifier.tvRailGlassBackdrop(
     hazeState: HazeState?,
     isAmoled: Boolean,
     moodColor: Color
-): Modifier = composed {
-    val isLowEndDevice = LocalLowEndDevice.current
-    val palette = GlassDefaults.resolveHeroMoodSurfacePalette(
-        moodColor = moodColor,
-        isAmoled = isAmoled,
-        anchorAlpha = if (isAmoled) 0.68f else 0.46f,
-        liftAlpha = if (isAmoled) 0.055f else 0.042f,
-        solidAlpha = 0.86f
-    )
-    val nonHazeFill = palette.solidSurfaceColor
-    val nonHazeBottomFill = lerp(nonHazeFill, if (isAmoled) Color.Black else Color(0xFF05070C), 0.34f)
-        .copy(alpha = (nonHazeFill.alpha + 0.06f).coerceAtMost(0.96f))
-    val usesHaze = !isLowEndDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hazeState != null
-
-    if (usesHaze) {
-        Modifier.hazeEffect(state = hazeState!!) {
-            blurRadius = 28.dp
-            inputScale = HazeInputScale.Fixed(0.35f)
-            tints = listOf(HazeTint(palette.anchorTint), HazeTint(palette.liftTint))
-            noiseFactor = GlassDefaults.NoiseFactor
-            fallbackTint = HazeTint(nonHazeFill)
-        }
-    } else {
-        Modifier.drawWithCache {
-            val opticalFillBrush = Brush.verticalGradient(
-                colors = listOf(nonHazeFill, nonHazeBottomFill),
-                startY = 0f,
-                endY = size.height.coerceAtLeast(1f)
-            )
-            onDrawBehind {
-                drawRect(brush = opticalFillBrush)
-            }
-        }
-    }
-}
+): Modifier = this
+    .clip(RoundedCornerShape(28.dp))
+    .background(if (isAmoled) Color(0xFF101014) else Color(0xFF19191F))
+    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(28.dp))
 
 /**
  * Draws the TV rail's specular top light, inner bevel, catchlight streak, and hairline rim
