@@ -129,19 +129,12 @@ fun EuthopiarTheme(
         }
     }
 
-    // Material performance profile: avoid GPU-heavy glass/blur paths across the app.
-    // Keep the existing LocalLowEndDevice contract so dialogs and shared surfaces use solid fallbacks.
-    val isLowEndDevice = true
-
-    val reduceMotion = userReduceMotion || systemReduceMotion
-
-    val preferenceAmoled by remember(context) {
-        try {
-            PreferencesRepository.getInstance(context.applicationContext).amoledMode
-        } catch (_: Exception) {
-            flowOf(true)
-        }
-    }.collectAsState(initial = true)
+    // Material Design mode: shared glass surfaces are rendered as solid Material surfaces.
+    // Preserve device capability detection instead of treating every device as low-end.
+    val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    val isLowEndDevice = activityManager?.isLowRamDevice == true ||
+        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            (activityManager?.memoryClass ?: 256) <= 256).collectAsState(initial = true)
 
     val isAmoled = amoled ?: preferenceAmoled
     val colorScheme = if (isAmoled) DarkColorScheme.toAmoled() else DarkColorScheme
