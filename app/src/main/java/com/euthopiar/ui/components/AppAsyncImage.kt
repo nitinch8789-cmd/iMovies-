@@ -19,7 +19,7 @@ import com.euthopiar.ui.theme.*
 /**
  * Standard Velvet AsyncImage component ensuring:
  * 1. SurfaceLow placeholder background
- * 2. Network-only crossfade via the application ImageLoader
+ * 2. One request per model; failed URLs fall back without repeated network retries
  * 3. Graceful fallback displaying title initial when image fails or is absent
  */
 @Composable
@@ -35,22 +35,12 @@ fun AppAsyncImage(
     val context = LocalContext.current
     val isBlankModel = model == null || (model is String && model.isBlank())
     var isError by remember(model) { mutableStateOf(isBlankModel) }
-    var retryCount by remember(model) { mutableIntStateOf(0) }
-
-    LaunchedEffect(isError, retryCount, model) {
-        if (isError && !isBlankModel && retryCount < 2) {
-            kotlinx.coroutines.delay(700L * (retryCount + 1))
-            retryCount += 1
-            isError = false
-        }
-    }
-
     Box(
         modifier = modifier.background(SurfaceLow),
         contentAlignment = Alignment.Center
     ) {
         if (!isError && !isBlankModel) {
-            val imageRequest = remember(model, retryCount, context, targetSize) {
+            val imageRequest = remember(model, context, targetSize) {
                 if (model is ImageRequest) {
                     model
                 } else {
