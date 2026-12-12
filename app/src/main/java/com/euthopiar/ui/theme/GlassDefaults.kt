@@ -250,158 +250,18 @@ fun Modifier.heroMoodGlassSurface(
     liftAlpha: Float? = null,
     inputScale: HazeInputScale? = null,
     useWindowBlurTranslucentFill: Boolean = false
-): Modifier = composed {
-    val isLowEndDevice = LocalLowEndDevice.current
-    val resolvedAnchorAlpha = anchorAlpha ?: if (isAmoled) 0.68f else 0.46f
-    val resolvedLiftAlpha = liftAlpha ?: if (isAmoled) 0.055f else 0.042f
-    val resolvedInputScale = inputScale ?: if (blurRadius >= 7.dp) HazeInputScale.Fixed(0.35f) else HazeInputScale.None
-    val palette = GlassDefaults.resolveHeroMoodSurfacePalette(
-        moodColor = moodColor,
-        isAmoled = isAmoled,
-        anchorAlpha = resolvedAnchorAlpha,
-        liftAlpha = resolvedLiftAlpha,
-        solidAlpha = solidAlpha
-    )
-    val nonHazeFill = if (useWindowBlurTranslucentFill) {
-        GlassDefaults.resolveHeroMoodObsidianTint(
-            moodColor = moodColor,
-            baseObsidian = Color(0xFF0C0E16),
-            isAmoled = isAmoled,
-            blendAmount = 0.54f
-        ).copy(alpha = 0.78f)
-    } else {
-        palette.solidSurfaceColor
-    }
-    val nonHazeBottomFill = lerp(nonHazeFill, if (isAmoled) Color.Black else Color(0xFF05070C), 0.34f)
-        .copy(alpha = (nonHazeFill.alpha + 0.06f).coerceAtMost(0.96f))
-    val usesHaze = !isLowEndDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hazeState != null
-
-    this
+): Modifier {
+    // Native Material-style solid surface: no Haze sampling, blur, gradients, or glass bevel passes.
+    val surface = if (isAmoled) Color(0xFF101014) else Color(0xFF19191F)
+    return this
         .clip(shape)
-        .then(
-            if (usesHaze) {
-                Modifier.hazeEffect(state = hazeState!!) {
-                    this.blurRadius = blurRadius
-                    this.inputScale = resolvedInputScale
-                    tints = listOf(HazeTint(palette.anchorTint), HazeTint(palette.liftTint))
-                    noiseFactor = GlassDefaults.NoiseFactor
-                    fallbackTint = HazeTint(nonHazeFill)
-                }
-            } else {
-                Modifier
-            }
-        )
-        .drawWithCache {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            val path = Path().apply { addOutline(outline) }
-            val opticalFillBrush = if (!usesHaze) {
-                Brush.verticalGradient(
-                    colors = listOf(nonHazeFill, nonHazeBottomFill),
-                    startY = 0f,
-                    endY = size.height.coerceAtLeast(1f)
-                )
-            } else {
-                null
-            }
-            val topLightBrush = Brush.verticalGradient(
-                colors = listOf(
-                    palette.sheenColor.copy(alpha = topLightAlpha),
-                    palette.sheenColor.copy(alpha = topLightAlpha * 0.28f),
-                    Color.Transparent
-                ),
-                startY = 0f,
-                endY = size.height * 0.45f
-            )
-            val innerBevelBrush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.04f)
-                ),
-                startY = 0f,
-                endY = size.height
-            )
-            val hair = borderWidth.toPx()
-            val isCircularSurface = outline is Outline.Rounded &&
-                size.height > 0f &&
-                size.width <= size.height * 1.15f &&
-                outline.roundRect.topLeftCornerRadius.x >= size.minDimension * 0.44f
-            val catchlightInset = if (isCircularSurface) {
-                0f
-            } else {
-                (size.height * 0.42f)
-                    .coerceAtLeast(24.dp.toPx())
-                    .coerceAtMost(size.width * 0.30f)
-            }
-            val catchlightY = 1.dp.toPx()
-            val circularCatchlightBrush = if (isCircularSurface) {
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = catchlightAlpha * 0.38f),
-                        Color.White.copy(alpha = catchlightAlpha),
-                        Color.White.copy(alpha = catchlightAlpha * 0.38f),
-                        Color.Transparent
-                    ),
-                    startX = size.width * 0.12f,
-                    endX = size.width * 0.88f
-                )
-            } else {
-                null
-            }
-            val linearCatchlightBrush = if (!isCircularSurface && size.width > catchlightInset * 2f) {
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = catchlightAlpha),
-                        Color.Transparent
-                    ),
-                    startX = catchlightInset,
-                    endX = size.width - catchlightInset
-                )
-            } else {
-                null
-            }
-
-            onDrawWithContent {
-                clipPath(path) {
-                    if (opticalFillBrush != null) {
-                        drawRect(brush = opticalFillBrush)
-                    }
-                    drawRect(brush = topLightBrush)
-                    drawPath(path = path, brush = innerBevelBrush, style = Stroke(width = hair))
-                    if (isCircularSurface && circularCatchlightBrush != null) {
-                        val arcInset = hair * 0.85f
-                        val arcW = (size.width - arcInset * 2f).coerceAtLeast(1f)
-                        val arcH = (size.height - arcInset * 2f).coerceAtLeast(1f)
-                        drawArc(
-                            brush = circularCatchlightBrush,
-                            startAngle = -142f,
-                            sweepAngle = 104f,
-                            useCenter = false,
-                            topLeft = Offset(arcInset, arcInset),
-                            size = Size(arcW, arcH),
-                            style = Stroke(width = hair * 1.15f, cap = StrokeCap.Round)
-                        )
-                    } else if (linearCatchlightBrush != null) {
-                        drawLine(
-                            brush = linearCatchlightBrush,
-                            start = Offset(catchlightInset, catchlightY),
-                            end = Offset(size.width - catchlightInset, catchlightY),
-                            strokeWidth = hair,
-                            cap = StrokeCap.Round
-                        )
-                    }
-                }
-                drawContent()
-            }
-        }
+        .background(surface)
         .border(
-            width = borderWidth,
-            brush = palette.borderBrush,
+            width = 1.dp,
+            color = Color.White.copy(alpha = 0.07f),
             shape = shape
         )
 }
-
 /**
  * Enables native API 31+ behind-window blur on separate Android Dialog windows cleanly.
  */
