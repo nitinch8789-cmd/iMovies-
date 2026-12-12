@@ -375,20 +375,9 @@ private class AmbientTvCanvasPainterState {
 fun Modifier.euthopiarAmbientTvCanvas(
     isAmoled: Boolean,
     accentTintProvider: () -> Color
-): Modifier = this.drawWithCache {
-    val holder = AmbientTvCanvasPainterState()
-    onDrawBehind {
-        if (isAmoled) {
-            drawRect(Color.Black)
-        } else {
-            holder.resolve(size = size, accentTint = accentTintProvider())
-            drawRect(holder.baseCanvas)
-            holder.plumeTopRight?.let { drawRect(it) }
-            holder.plumeMidTransition?.let { drawRect(it) }
-            holder.plumeBottomLeft?.let { drawRect(it) }
-            holder.plumeBottomRight?.let { drawRect(it) }
-        }
-    }
+): Modifier = this.drawBehind {
+    // Flat Material canvas avoids repeated radial-gradient passes on the TV home screen.
+    drawRect(if (isAmoled) Color.Black else Color(0xFF10131C))
 }
 
 /**
