@@ -41,15 +41,7 @@ class AppearanceSettingsViewModel(application: Application) : AndroidViewModel(a
 
     init {
         viewModelScope.launch {
-            prefs.contentRegionPreset.collect { stored ->
-                // Keep one unified worldwide catalog instead of requiring separate region/language picks.
-                if (stored != ContentRegionPreset.GLOBAL) {
-                    prefs.setContentRegionPreset(ContentRegionPreset.GLOBAL)
-                    _contentRegionPreset.value = ContentRegionPreset.GLOBAL
-                } else {
-                    _contentRegionPreset.value = ContentRegionPreset.GLOBAL
-                }
-            }
+            prefs.contentRegionPreset.collect { _contentRegionPreset.value = it }
         }
         viewModelScope.launch {
             prefs.cardScaleMode.collect { _cardScaleMode.value = it }
