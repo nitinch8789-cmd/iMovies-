@@ -585,7 +585,7 @@ class HomeViewModel(
                 rawHeroItems = heroItems
 
                 // Compute bulletproof self-pruning tabs (with first-class Anime tab always accessible)
-                computedTabs = listOf(HomeFilterTab.ALL)
+                computedTabs = computeHomeTabs(enrichedRows)
 
                 if (_selectedTab.value !in computedTabs) {
                     _selectedTab.value = HomeFilterTab.ALL
