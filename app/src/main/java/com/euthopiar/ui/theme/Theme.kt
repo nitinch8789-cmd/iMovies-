@@ -129,33 +129,9 @@ fun EuthopiarTheme(
         }
     }
 
-    // Material Design mode: shared glass surfaces are rendered as solid Material surfaces.
-    // Preserve device capability detection instead of treating every device as low-end.
-    val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-    val isLowEndDevice = activityManager?.isLowRamDevice == true ||
-        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            (activityManager?.memoryClass ?: 256) <= 256).collectAsState(initial = true)
-
-    val isAmoled = amoled ?: preferenceAmoled
-    val colorScheme = if (isAmoled) DarkColorScheme.toAmoled() else DarkColorScheme
-
-    val surfaces = remember(isAmoled) {
-        if (isAmoled) {
-            AppSurfaces(
-                scrim = androidx.compose.ui.graphics.Color(0xCC000000),
-                glassTint = androidx.compose.ui.graphics.Color(0xFA000000),
-                outline = androidx.compose.ui.graphics.Color(0x33FFFFFF),
-                isAmoled = true
-            )
-        } else {
-            AppSurfaces(
-                scrim = OverlayScrim,
-                glassTint = GlassSurfaceNavbar,
-                outline = Outline,
-                isAmoled = false
-            )
-        }
-    }
+    // Material performance profile: force solid-surface fallbacks and skip Haze/blur effects.
+    // This is a rendering mode flag consumed by existing UI components, not a hardware claim.
+    val isLowEndDevice = true
 
     if (!view.isInEditMode) {
         SideEffect {
