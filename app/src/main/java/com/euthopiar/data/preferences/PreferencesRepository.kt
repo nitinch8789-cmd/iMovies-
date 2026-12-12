@@ -899,7 +899,7 @@ class PreferencesRepository private constructor(private val context: Context) {
     val skipIntroDurationSeconds: Flow<Int> = context.preferencesDataStore.data.map { it[PreferencesKeys.SKIP_INTRO_DURATION_SECONDS] ?: 85 }.distinctUntilChanged()
     val skipOutroDurationSeconds: Flow<Int> = context.preferencesDataStore.data.map { it[PreferencesKeys.SKIP_OUTRO_DURATION_SECONDS] ?: 90 }.distinctUntilChanged()
     val countdownNextEpisodeSeconds: Flow<Int> = context.preferencesDataStore.data.map { it[PreferencesKeys.COUNTDOWN_NEXT_EPISODE_SECONDS] ?: 10 }.distinctUntilChanged()
-    val externalSubtitlesEnabled: Flow<Boolean> = context.preferencesDataStore.data.map { it[PreferencesKeys.EXTERNAL_SUBTITLES_ENABLED] ?: true }.distinctUntilChanged()
+    val externalSubtitlesEnabled: Flow<Boolean> = context.preferencesDataStore.data.map { it[PreferencesKeys.EXTERNAL_SUBTITLES_ENABLED] ?: false }.distinctUntilChanged()
 
     suspend fun setAutoSkipIntro(enabled: Boolean) {
         context.preferencesDataStore.edit { it[PreferencesKeys.AUTO_SKIP_INTRO] = enabled }
