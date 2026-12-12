@@ -253,25 +253,30 @@ class PlaylistRepository private constructor(private val context: Context) {
     }
 
     fun deletePlaylist(playlistId: String) {
-        val now = System.currentTimeMillis()
-        updatePlaylistsState { current ->
-            current.map {
-                if (it.id == playlistId) {
-                    it.copy(isDeleted = true, clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
-                } else it
-            }
-        }
         scope.launch {
             try {
-                jsonStore.update { diskList ->
-                    diskList.map {
-                        if (it.id == playlistId) {
-                            it.copy(isDeleted = true, clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
-                        } else it
+                // Load persisted collections before mutating state. Otherwise a delete issued
+                // during startup can run against an empty in-memory list and be undone when
+                // awaitLoaded() later merges the disk snapshot back into memory.
+                awaitLoaded()
+                val now = System.currentTimeMillis()
+                val updated = updatePlaylistsState { current ->
+                    current.map { playlist ->
+                        if (playlist.id == playlistId) {
+                            playlist.copy(
+                                isDeleted = true,
+                                clientUpdatedAtMs = maxOf(now, playlist.clientUpdatedAtMs + 1L)
+                            )
+                        } else playlist
                     }
                 }
+                // Persist the exact post-delete snapshot so the tombstone is durable.
+                jsonStore.write(updated)
+                com.euthopiar.data.sync.MediaSyncManager.getInstance(context).notifyPlaylistsChanged()
                 com.euthopiar.data.sync.supabase.SupabaseSyncManager.getInstance(context).scheduleSync()
-            } catch (_: Exception) {}
+            } catch (error: Exception) {
+                android.util.Log.e("PlaylistRepository", "Failed to delete playlist $playlistId", error)
+            }
         }
     }
 
