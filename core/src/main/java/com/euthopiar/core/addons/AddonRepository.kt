@@ -49,20 +49,43 @@ class AddonRepository private constructor(private val context: Context) {
             }.getOrNull()
         } else null
 
-        val initial = if (saved == null) {
-            listOf(
-                ManagedAddon(
-                    manifestUrl = DEFAULT_CATALOG_MANIFEST_URL,
-                    userSetName = "Nuvio Catalog",
-                    enabled = true
-                ),
-                ManagedAddon(
-                    manifestUrl = DEFAULT_OPENSUBTITLES_MANIFEST_URL,
-                    userSetName = "OpenSubtitles v3",
-                    enabled = true
-                )
+        // Seed compatible, verified Stremio addons on first launch and migrate
+        // existing installs without overwriting the user's addon choices.
+        val bundledDefaults = listOf(
+            ManagedAddon(
+                manifestUrl = DEFAULT_CATALOG_MANIFEST_URL,
+                userSetName = "Nuvio Catalog",
+                enabled = true
+            ),
+            ManagedAddon(
+                manifestUrl = DEFAULT_CINEMETA_MANIFEST_URL,
+                userSetName = "Stremio Cinemeta",
+                enabled = true
+            ),
+            ManagedAddon(
+                manifestUrl = DEFAULT_WATCHHUB_MANIFEST_URL,
+                userSetName = "Stremio WatchHub",
+                enabled = true
+            ),
+            ManagedAddon(
+                manifestUrl = DEFAULT_PUBLIC_DOMAIN_MOVIES_MANIFEST_URL,
+                userSetName = "Public Domain Movies",
+                enabled = true
+            ),
+            ManagedAddon(
+                manifestUrl = DEFAULT_OPENSUBTITLES_MANIFEST_URL,
+                userSetName = "OpenSubtitles v3",
+                enabled = true
             )
-        } else saved
+        )
+        val initial = if (saved == null) {
+            bundledDefaults
+        } else {
+            val existingUrls = saved.map { normalizeAddonUrl(it.manifestUrl) }.toSet()
+            saved + bundledDefaults.filterNot {
+                normalizeAddonUrl(it.manifestUrl) in existingUrls
+            }
+        }
 
         _uiState.value = AddonsUiState(addons = initial)
         if (!fileExists) {
@@ -228,6 +251,9 @@ class AddonRepository private constructor(private val context: Context) {
 
     companion object {
         const val DEFAULT_CATALOG_MANIFEST_URL = "https://catalog.nuvio.tv/manifest.json"
+        const val DEFAULT_CINEMETA_MANIFEST_URL = "https://v3-cinemeta.strem.io/manifest.json"
+        const val DEFAULT_WATCHHUB_MANIFEST_URL = "https://watchhub.strem.io/manifest.json"
+        const val DEFAULT_PUBLIC_DOMAIN_MOVIES_MANIFEST_URL = "https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json"
         const val DEFAULT_OPENSUBTITLES_MANIFEST_URL = "https://opensubtitles-v3.strem.io/manifest.json"
 
         fun normalizeAddonUrl(url: String): String {
